@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <meta name="theme-color" content="#07080a" />
+  <title>钟楼旅馆 · The Bellkeeper</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <script>
+    window.__errs = [];
+    addEventListener('error', (e) => window.__errs.push(String(e.message || e.error)));
+    addEventListener('unhandledrejection', (e) => window.__errs.push('promise: ' + String(e.reason)));
+  </script>
+  <div id="game"></div>
+
+  <div id="grain"></div>
+  <div id="vignette"></div>
+  <div id="danger"></div>
+
+  <div id="hud" class="hidden">
+    <div id="brand">
+      <div class="brand-en">THE BELLKEEPER</div>
+      <div class="brand-cn">钟 楼 旅 馆</div>
+    </div>
+
+    <div id="objective">
+      <div class="label" id="contractTag">第 1 夜 · 试岗夜</div>
+      <div id="objectiveText">找到值班记录，拼出前门密码</div>
+    </div>
+
+    <div id="codePanel">
+      <div class="label">前门密码 <span id="codeProgress">0 / 4</span></div>
+      <div id="codeStrip"></div>
+    </div>
+
+    <div id="clock">02:17</div>
+
+    <div id="threat"><span class="threat-dot"></span><span id="threatText">铜钟安静</span></div>
+
+    <div id="vitals">
+      <div class="vital">
+        <div class="vital-head"><span>生命</span><span class="vital-mark">VITAL</span></div>
+        <div class="vital-track"><div id="healthBar"></div></div>
+      </div>
+      <div class="vital">
+        <div class="vital-head"><span>气力</span><span class="vital-mark">STAMINA</span></div>
+        <div class="vital-track"><div id="staminaBar"></div></div>
+      </div>
+    </div>
+
+    <div id="journalHint"><kbd>TAB</kbd> 值班日志 · <kbd>B</kbd> 背包 · <kbd>F6</kbd> 存档</div>
+
+    <div id="saveHint" class="hidden">已自动存档</div>
+
+    <div id="hotbar" aria-label="物品栏">
+      <div class="hot-slot" data-slot="0"><span class="hot-key">1</span><b class="hot-name">空</b></div>
+      <div class="hot-slot" data-slot="1"><span class="hot-key">2</span><b class="hot-name">空</b></div>
+      <div class="hot-tip"><kbd>滚轮</kbd> 切换 · <kbd>R</kbd> 使用</div>
+    </div>
+
+    <div id="giftPrompt" class="hidden">
+      <div class="gift-kicker">队友递来了东西</div>
+      <div class="gift-text"><b id="giftFrom">队友</b> 想把 <b id="giftItem">物品</b> 交给你</div>
+      <div class="gift-actions"><kbd>Y</kbd> 接受 <kbd>N</kbd> 拒绝</div>
+    </div>
+
+    <div id="downed" class="hidden">
+      <div class="downed-kicker" id="downedKicker">你倒下了</div>
+      <div class="downed-main"><span id="downedTimer">15.0</span><small id="downedSuffix">秒后会被拖走</small></div>
+      <div class="downed-track"><div id="downedBar"></div></div>
+      <div id="downedHint">趴在地上等待救援 · 可缓慢爬行</div>
+    </div>
+
+    <div id="crosshair"></div>
+    <div id="prompt"></div>
+    <div id="toast"></div>
+
+    <div id="hiding">
+      <div class="slats"></div>
+      <div class="hiding-text">屏住呼吸 · 按 E 离开</div>
+    </div>
+  </div>
+
+  <div id="bagTip" class="bag-tip hidden"></div>
+  <div id="failOverlay" class="hidden">
+    <div class="fail-kicker">ALL HANDS DOWN</div>
+    <div class="fail-title">全员倒地</div>
+    <div class="fail-line" id="failLine">正在回到上一个自动存档…</div>
+  </div>
+
+  <section id="menu" class="screen">
+    <div class="menu-inner">
+      <div class="menu-kicker">THE BELLKEEPER · 夜班登记</div>
+      <h1>钟楼旅馆</h1>
+
+      <p class="story">
+        凌晨两点十七分，最后一班客人没有退房。<br />
+        前门挂着锁，密码藏在今晚的值班记录里。
+      </p>
+
+      <div class="night-stage">
+        <div class="night-figure">
+          <span id="nightNo">01</span>
+          <span class="night-of">/ 05</span>
+        </div>
+        <div class="night-copy">
+          <div class="night-label">NIGHT <span id="nightRoman">I</span></div>
+          <h2 id="nightTitle">试岗夜</h2>
+          <p id="nightStory">先熟悉走廊，再读大厅里的符号对照表。</p>
+          <div id="nightStatus" class="night-status">它还在睡 · 4 条记录 · 4 位密码</div>
+        </div>
+      </div>
+
+      <div class="night-select">
+        <button id="prevNight" class="night-arrow" type="button" aria-label="上一夜">←</button>
+        <div id="contractList" class="night-dots"></div>
+        <button id="nextNight" class="night-arrow" type="button" aria-label="下一夜">→</button>
+      </div>
+
+      <div class="start-row">
+        <button id="startBtn" class="primary">开始值班 <span>ENTER</span></button>
+        <span id="bestLine" class="best-line"></span>
+      </div>
+
+      <div class="mp-bar">
+        <label class="mp-toggle"><input id="mpToggle" type="checkbox" /> 局域网联机</label>
+        <input id="mpName" class="mp-name" maxlength="12" placeholder="夜班员" aria-label="联机昵称" />
+        <span id="mpStatus" class="mp-status">单机</span>
+      </div>
+    </div>
+    <div class="menu-rail">NIGHT REGISTER · 02:17</div>
+    <div class="key-rack" aria-hidden="true">
+      <div class="rack-head">ROOM KEYS<span>05</span></div>
+      <div class="rack-board">
+        <i style="--x: 2%; --r: -7deg; --t: 0px">101</i>
+        <i style="--x: 21%; --r: 4deg; --t: 22px">102</i>
+        <i style="--x: 40%; --r: -3deg; --t: 7px">103</i>
+        <i style="--x: 59%; --r: 8deg; --t: 31px">104</i>
+        <i style="--x: 78%; --r: -5deg; --t: 13px">105</i>
+      </div>
+      <div class="rack-note">前台钥匙 · 请自取</div>
+    </div>
+    <div class="menu-mark">BELL<br />KEEPER</div>
+  </section>
+
+  <section id="pause" class="screen hidden">
+    <div class="panel">
+      <div class="eyebrow">ON BREAK</div>
+      <h2>值班暂停</h2>
+      <p class="muted">走廊里还有东西在走动。</p>
+      <div class="pause-help">
+        <span><kbd>WASD</kbd> 移动</span>
+        <span><kbd>Shift</kbd> 奔跑</span>
+        <span><kbd>Ctrl</kbd> 蹲下</span>
+        <span><kbd>E</kbd> 互动</span>
+        <span><kbd>F</kbd> 手电</span>
+        <span><kbd>Tab</kbd> 日志</span>
+        <span><kbd>M</kbd> 静音</span>
+      </div>
+      <div class="pause-audio">
+        <label for="volumeRange">音量</label>
+        <input id="volumeRange" type="range" min="0" max="100" step="1" value="50" aria-label="游戏音量" />
+        <b id="volumeValue">50%</b>
+        <button id="muteBtn" class="pause-mute" type="button" aria-pressed="false">静音 <kbd>M</kbd></button>
+      </div>
+      <div class="button-row">
+        <button id="resumeBtn" class="primary">继续值班</button>
+        <button id="saveBtn" class="ghost">手动存档</button>
+        <button id="restartBtn" class="ghost">重新开始</button>
+        <button id="menuBtn" class="ghost">返回主菜单</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="killfx" class="hidden" aria-hidden="true">
+    <div class="killfx-vignette"></div>
+    <div class="killfx-text" id="killfxText">它抓住了你</div>
+  </div>
+
+  <section id="death" class="screen hidden">
+    <div class="panel death-panel">
+      <div class="eyebrow red">SHIFT TERMINATED</div>
+      <h2 id="deathTitle">你被敲钟人抓住了</h2>
+      <p class="muted" id="deathLine">铜钟响了三下。</p>
+      <div class="button-row">
+        <button id="retryBtn" class="primary">再值一次班</button>
+      </div>
+      <div class="hint">提示：奔跑会留下声音；衣柜只能骗过没有看见你的它。</div>
+    </div>
+  </section>
+
+  <section id="win" class="screen hidden">
+    <div class="panel win-panel">
+      <div class="eyebrow">DAWN</div>
+      <h2 id="winTitle">你走出了旅馆</h2>
+      <p class="muted" id="winLine">身后的铜钟，没有再响。</p>
+      <div class="stats" id="winStats"></div>
+      <div class="button-row">
+        <button id="againBtn" class="ghost">重值今夜</button>
+        <button id="nextBtn" class="primary">下一夜</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="backpack" class="screen overlay hidden">
+    <div class="panel journal-panel">
+      <div class="journal-head">
+        <div>
+          <div class="eyebrow">SATCHEL</div>
+          <h2>背包</h2>
+        </div>
+        <button id="backpackClose" class="ghost small">关闭</button>
+      </div>
+      <div class="journal-body">
+        <div class="bag-vitals">
+          <div class="bag-vital"><span>生命</span><b id="bagHealth">100 / 100</b><div class="bag-track"><i id="bagHealthBar"></i></div></div>
+          <div class="bag-vital"><span>气力</span><b id="bagStamina">100 / 100</b><div class="bag-track"><i id="bagStaminaBar"></i></div></div>
+        </div>
+        <div class="bag-grid bag-grid-two">
+          <div class="bag-slot empty" data-slot="0"><span class="bag-glyph">1</span><b>空槽位</b><small>滚轮选中后按 R 使用</small><em>0</em></div>
+          <div class="bag-slot empty" data-slot="1"><span class="bag-glyph">2</span><b>空槽位</b><small>拾取物优先进入物品栏</small><em>0</em></div>
+        </div>
+        <div id="bagLog" class="bag-log">背包是空的。房间里也许藏着能用的东西。</div>
+      </div>
+      <div class="journal-foot"><kbd>B</kbd> 关闭 · 游戏已暂停</div>
+    </div>
+  </section>
+
+  <section id="journal" class="screen overlay hidden">
+    <div class="panel journal-panel">
+      <div class="journal-head">
+        <div>
+          <div class="eyebrow">NIGHT LOG</div>
+          <h2>值班日志</h2>
+        </div>
+        <button id="journalClose" class="ghost small">关闭</button>
+      </div>
+      <div id="journalBody" class="journal-body"></div>
+      <div class="journal-foot"><kbd>TAB</kbd> 关闭 · 游戏已暂停</div>
+    </div>
+  </section>
+
+  <section id="reader" class="screen overlay hidden">
+    <div class="panel reader-panel">
+      <div class="eyebrow" id="readerKicker">GUEST RECORD</div>
+      <h2 id="readerTitle">值班记录</h2>
+      <div id="readerBody" class="reader-body"></div>
+      <div class="reader-foot"><span><kbd>E</kbd> / <kbd>ESC</kbd> 收起</span><button id="readerClose" type="button" class="ghost small">收起</button></div>
+    </div>
+  </section>
+
+  <section id="keypad" class="screen overlay hidden">
+    <div class="panel keypad-panel">
+      <div class="eyebrow" id="keypadKicker">FRONT DOOR · FOUR LOCKS</div>
+      <h2>输入前门密码</h2>
+      <p class="muted" id="keypadHint">每一条值班记录，都是一个符号和它的位次。</p>
+      <div id="keypadDisplay" class="keypad-display"></div>
+      <div id="keypadGrid" class="keypad-grid"></div>
+      <div id="keypadError" class="keypad-error"></div>
+      <div class="keypad-foot"><span><kbd>0-9</kbd> 输入 · <kbd>⌫</kbd> 删除 · <kbd>E</kbd> 确认 · <kbd>ESC</kbd> 关闭</span><button id="keypadClose" type="button" class="ghost small">关闭</button></div>
+    </div>
+  </section>
+
+  <div id="loading">正在点亮走廊……</div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

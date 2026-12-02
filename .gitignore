@@ -1,0 +1,10 @@
+.shots/
+frontend/shots/
+blender/renders/
+*.blend1
+*.bak-*
+__pycache__/
+*.log
+.DS_Store
+node_modules/
+*.tmp
